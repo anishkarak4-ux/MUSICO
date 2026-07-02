@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUSICO - Music Web App</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Left Navigation Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>MUSICO</h1>
+            </div>
+            <nav class="nav-menu">
+                <ul>
+                    <li>
+                        <a href="#" class="nav-link active">
+                            <i class="fas fa-home"></i>
+                            <span>Home</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link">
+                            <i class="fas fa-search"></i>
+                            <span>Search</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link">
+                            <i class="fas fa-music"></i>
+                            <span>Library</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <section class="playlist-section">
+                <div class="section-header">
+                    <h2>Featured Albums</h2>
+                </div>
+                <div class="album-grid">
+                    <!-- Album Card 1 -->
+                    <div class="album-card">
+                        <div class="album-cover">
+                            <img src="https://via.placeholder.com/200?text=Album+1" alt="Album Cover">
+                            <div class="play-button">
+                                <i class="fas fa-play"></i>
+                            </div>
+                        </div>
+                        <div class="album-info">
+                            <h3>Album Title One</h3>
+                            <p>Artist Name</p>
+                        </div>
+                    </div>
+
+                    <!-- Album Card 2 -->
+                    <div class="album-card">
+                        <div class="album-cover">
+                            <img src="https://via.placeholder.com/200?text=Album+2" alt="Album Cover">
+                            <div class="play-button">
+                                <i class="fas fa-play"></i>
+                            </div>
+                        </div>
+                        <div class="album-info">
+                            <h3>Album Title Two</h3>
+                            <p>Artist Name</p>
+                        </div>
+                    </div>
+
+                    <!-- Album Card 3 -->
+                    <div class="album-card">
+                        <div class="album-cover">
+                            <img src="https://via.placeholder.com/200?text=Album+3" alt="Album Cover">
+                            <div class="play-button">
+                                <i class="fas fa-play"></i>
+                            </div>
+                        </div>
+                        <div class="album-info">
+                            <h3>Album Title Three</h3>
+                            <p>Artist Name</p>
+                        </div>
+                    </div>
+
+                    <!-- Album Card 4 -->
+                    <div class="album-card">
+                        <div class="album-cover">
+                            <img src="https://via.placeholder.com/200?text=Album+4" alt="Album Cover">
+                            <div class="play-button">
+                                <i class="fas fa-play"></i>
+                            </div>
+                        </div>
+                        <div class="album-info">
+                            <h3>Album Title Four</h3>
+                            <p>Artist Name</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Fixed Bottom Player Control Bar -->
+    <footer class="player-bar">
+        <div class="player-container">
+            <!-- Track Info -->
+            <div class="track-info">
+                <img src="https://via.placeholder.com/50?text=Playing" alt="Now Playing" class="now-playing-cover">
+                <div class="track-details">
+                    <h4>Track Title</h4>
+                    <p>Artist Name</p>
+                </div>
+            </div>
+
+            <!-- Player Controls -->
+            <div class="player-controls">
+                <div class="controls">
+                    <button class="control-btn" id="prev-btn">
+                        <i class="fas fa-step-backward"></i>
+                    </button>
+                    <button class="control-btn play-btn" id="play-btn">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <button class="control-btn" id="next-btn">
+                        <i class="fas fa-step-forward"></i>
+                    </button>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="progress-container">
+                    <span class="time" id="current-time">0:00</span>
+                    <div class="progress-bar">
+                        <div class="progress" id="progress"></div>
+                    </div>
+                    <span class="time" id="duration">3:45</span>
+                </div>
+            </div>
+
+            <!-- Volume & Settings -->
+            <div class="player-settings">
+                <button class="volume-btn">
+                    <i class="fas fa-volume-up"></i>
+                </button>
+                <button class="settings-btn">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
