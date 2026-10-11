@@ -1,0 +1,27 @@
+{
+  "name": "musico",
+  "version": "2.0.0",
+  "description": "Full-stack music streaming and discovery application with real audio playback, dynamic playlist management, and multi-provider search APIs.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "test": "node tests/api.test.js"
+  },
+  "keywords": [
+    "music-player",
+    "spotify",
+    "streaming",
+    "express",
+    "full-stack",
+    "audio-api",
+    "rest-api"
+  ],
+  "author": "Anish Karak",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

@@ -25,3 +25,6 @@ build/
 # Environment
 .env
 .env.local
+
+# Local database
+data/musico_store.json

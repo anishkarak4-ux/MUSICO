@@ -1,97 +1,224 @@
-# MUSICO 🎵
+<div align="center">
 
-A modern, Spotube-inspired music web player built with vanilla HTML, CSS, and JavaScript.
+# 🎵 MUSICO
+### High-Fidelity Music Streaming & Discovery Engine
+**Full-Stack Node.js & HTML5 Audio Application**
 
-## Features
+[![Node.js](https://img.shields.io/badge/Node.js-v20%2B-green.svg)](https://nodejs.org/)
+[![Express.js](https://img.shields.io/badge/Express-4.19-lightgrey.svg)](https://expressjs.com/)
+[![REST API](https://img.shields.io/badge/API-RESTful-blue.svg)](#api-reference)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](Dockerfile)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-✨ **Dark Theme UI** - Spotify-inspired dark mode with green accent colors  
-🎵 **HTML5 Audio API** - Pure JavaScript audio playback  
-⏯️ **Player Controls** - Play, pause, next, previous, seek functionality  
-🎨 **Responsive Design** - Works seamlessly on desktop, tablet, and mobile  
-⌨️ **Keyboard Shortcuts** - Space (play/pause), Arrow keys (navigation)  
-🎼 **Album Grid** - Click-to-play album cards with smooth animations  
-📊 **Progress Bar** - Interactive seek bar with time display  
+*A full-stack, cloud-connected audio streaming platform featuring live search across 100M+ real tracks, persistent playlist management, an interactive HTML5 audio engine, Up Next queue manipulation, and glassmorphic dark-mode UI.*
 
-## Project Structure
-
-```
-MUSICO/
-├── index.html      # Main HTML file
-├── style.css       # Styling with dark theme
-├── script.js       # Player logic using HTML5 Audio API
-├── README.md       # This file
-└── .gitignore      # Git ignore file
-```
-
-## Quick Start
-
-1. **Open the app:**
-   ```bash
-   open index.html
-   # or simply double-click index.html
-   ```
-
-2. **Start playing music:**
-   - Click the play button or press Space
-   - Click album cards to play directly
-   - Use arrow keys or buttons to navigate
-
-## Keyboard Shortcuts
-
-| Key | Action |
-|-----|--------|
-| Space | Play/Pause |
-| → | Next Track |
-| ← | Previous Track |
-
-## Audio Sources
-
-Currently uses royalty-free placeholder MP3s from [SoundHelix](https://www.soundhelix.com/).
-
-To add your own songs, modify the `playlist` array in `script.js`:
-
-```javascript
-const playlist = [
-    {
-        id: 1,
-        title: "Your Song Title",
-        artist: "Artist Name",
-        src: "path/to/your/audio.mp3",
-        cover: "path/to/cover.jpg"
-    },
-    // ... more tracks
-];
-```
-
-## Tech Stack
-
-- **HTML5** - Semantic markup
-- **CSS3** - Flexbox, Grid, custom properties
-- **JavaScript** - Audio API, DOM manipulation
-- **Font Awesome** - Icon library
-
-## Browser Support
-
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-- Opera 76+
-
-## Future Enhancements
-
-- [ ] Playlist management
-- [ ] Search functionality
-- [ ] Volume control slider
-- [ ] Shuffle and repeat modes
-- [ ] Visualizer animations
-- [ ] Local storage for favorites
-- [ ] Dark/Light theme toggle
-- [ ] Lyrics display
-
-## License
-
-MIT - Feel free to use this project for personal or commercial purposes.
+</div>
 
 ---
 
-**Made with ❤️ by MUSICO**
+## 📌 Table of Contents
+- [1. System Architecture](#1-system-architecture)
+- [2. Key Features](#2-key-features)
+- [3. Multi-Provider Audio Catalog](#3-multi-provider-audio-catalog)
+- [4. API Reference](#4-api-reference)
+- [5. Project Structure](#5-project-structure)
+- [6. Getting Started](#6-getting-started)
+- [7. Docker Deployment](#7-docker-deployment)
+- [8. Automated Testing](#8-automated-testing)
+- [9. Keyboard Shortcuts](#9-keyboard-shortcuts)
+- [10. Author & License](#10-author--license)
+
+---
+
+## 1. System Architecture
+
+```mermaid
+flowchart TD
+    subgraph CLIENT ["Client Tier (Browser / PWA)"]
+        UI["Modern Glassmorphic SPA (HTML5/CSS3)"]
+        Audio["HTML5 Audio Engine (Playback & Seeking)"]
+        Queue["Dynamic Up-Next Playback Queue"]
+        State["Client State & LocalStorage Cache"]
+    end
+
+    subgraph SERVER ["Node.js / Express Backend (Port 5000)"]
+        Router["Express Routing & Rate Limiting"]
+        MusicCtrl["Music Discovery Controller"]
+        PlayCtrl["Playlist & Favorites Controller"]
+        DB["Persistent JSON / SQLite Store (db/database.js)"]
+    end
+
+    subgraph PROVIDERS ["Music Streaming & Data Providers"]
+        iTunes["iTunes Public Music Catalog (100M+ Tracks)"]
+        Spotify["Spotify Web API (Client Credentials OAuth)"]
+        Fallback["Curated High-Bitrate Lo-Fi / Synth Stream"]
+    end
+
+    UI --> Router
+    Audio --> State
+    Router --> MusicCtrl
+    Router --> PlayCtrl
+    PlayCtrl --> DB
+    MusicCtrl --> iTunes
+    MusicCtrl --> Spotify
+    MusicCtrl -. Offline Fallback .-> Fallback
+```
+
+---
+
+## 2. Key Features
+
+- 🎧 **Live Multi-Provider Streaming:** Stream high-quality audio previews, 600x600 HD album artwork, release years, and duration across global catalogs without needing paid API keys.
+- ⚡ **Real-Time Debounced Search:** Sub-300ms live query resolution searching artists, track titles, and album collections.
+- 📋 **Persistent Playlists & Favorites:** Create, customize, and delete playlists with persistent server-side storage and local storage synchronization.
+- 📑 **Dynamic "Up Next" Queue Drawer:** Slide-in drawer supporting queue inspection, track skipping, and instant track removal.
+- 🎚️ **Equalizer & Audio Controls:** Real-time animated audio visualizer synced with HTML5 playback, seekable progress rail, volume memory, repeat (one/all), and shuffle modes.
+- ⌨️ **Keyboard Shortcuts:** Power-user keyboard controls for play/pause, navigation, seek, and muting.
+- 🛡️ **Defensive Security & Rate Limiting:** In-memory sliding window rate limiting (120 req/min) and centralized HTTP error handling.
+- 🐳 **Docker-Ready:** Zero-config containerization with multi-stage Alpine Dockerfile and Docker Compose.
+
+---
+
+## 3. Multi-Provider Audio Catalog
+
+MUSICO operates in two intelligent tiers:
+1. **Public Catalog Mode (Zero Setup):** Out of the box, MUSICO queries the iTunes and public music search APIs, granting instant access to 100M+ real commercial tracks with 30-second high-bitrate preview streams and HD artwork.
+2. **Spotify Web API Mode (Optional):** Add `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env` to enable official Spotify track and artist metadata enrichment via OAuth 2.0 Client Credentials flow.
+3. **Offline Fallback Mode:** If network access is lost, MUSICO gracefully falls back to a curated local audio catalog.
+
+---
+
+## 4. API Reference
+
+All endpoints return standardized JSON payloads: `{ success: true, data: [...] }`.
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Service uptime and engine health status |
+| `GET` | `/api/music/trending` | Fetch top trending tracks |
+| `GET` | `/api/music/search?q=:query` | Search tracks across artists and albums |
+| `GET` | `/api/music/genres/:genre` | Filter tracks by genre (`pop`, `lofi`, `rock`, etc.) |
+| `POST` | `/api/music/history` | Record played track telemetry |
+| `GET` | `/api/playlists` | Retrieve all custom and system playlists |
+| `POST` | `/api/playlists` | Create a new custom playlist (`{ name, description }`) |
+| `GET` | `/api/playlists/:id` | Get playlist details and tracks |
+| `DELETE` | `/api/playlists/:id` | Delete custom playlist |
+| `POST` | `/api/playlists/:id/tracks` | Append track to playlist (`{ track }`) |
+| `DELETE` | `/api/playlists/:id/tracks/:trackId`| Remove track from playlist |
+| `GET` | `/api/playlists/favorites` | Retrieve Liked Songs |
+| `POST` | `/api/playlists/favorites` | Toggle favorite state of a track |
+
+---
+
+## 5. Project Structure
+
+```
+MUSICO/
+├── client/                     # (Served directly from root)
+│   ├── index.html              # Modern semantic SPA layout
+│   ├── style.css               # Glassmorphic dark design system
+│   └── script.js               # HTML5 Audio engine & state manager
+├── server/
+│   ├── controllers/
+│   │   ├── musicController.js  # Multi-provider audio search logic
+│   │   └── playlistController.js # Playlist & favorites CRUD
+│   ├── db/
+│   │   └── database.js         # Persistent store with atomic writes
+│   ├── middleware/
+│   │   ├── errorHandler.js     # Standardized JSON error response
+│   │   └── rateLimiter.js      # Token-bucket sliding rate limiter
+│   ├── routes/
+│   │   ├── musicRoutes.js      # Streaming & search routes
+│   │   └── playlistRoutes.js   # Playlist CRUD routes
+│   ├── services/
+│   │   ├── musicService.js     # Public audio API integration
+│   │   └── spotifyService.js   # Spotify OAuth 2.0 client
+│   └── server.js               # Main Express application entrypoint
+├── tests/
+│   └── api.test.js             # Automated API test suite
+├── .env.example                # Environment variables template
+├── Dockerfile                  # Production container definition
+├── docker-compose.yml          # Container orchestration
+├── package.json                # Project dependencies and npm scripts
+└── README.md                   # System documentation
+```
+
+---
+
+## 6. Getting Started
+
+### Prerequisites
+- Node.js (v18 or higher recommended)
+- npm (v9 or higher)
+
+### 1. Installation
+```bash
+git clone https://github.com/anishkarak4-ux/MUSICO.git
+cd MUSICO
+npm install
+```
+
+### 2. Environment Setup (Optional)
+```bash
+cp .env.example .env
+# Edit .env with Spotify credentials if desired
+```
+
+### 3. Run Application
+```bash
+# Production mode
+npm start
+
+# Development mode (with live reload)
+npm run dev
+```
+
+Open your browser at **`http://localhost:5000`**.
+
+---
+
+## 7. Docker Deployment
+
+Launch the complete application stack in an isolated container:
+
+```bash
+docker-compose up -d --build
+```
+Access at **`http://localhost:5000`**. Persistent playlist data is stored in the `./data` volume.
+
+---
+
+## 8. Automated Testing
+
+Run the automated integration test suite:
+
+```bash
+npm test
+```
+
+Tests validate:
+- ✅ Server health check and uptime telemetry
+- ✅ Live audio catalog streaming and search
+- ✅ Complete playlist CRUD lifecycle (Create $\to$ Add Track $\to$ Delete)
+- ✅ Rate limiting and error response formatting
+
+---
+
+## 9. Keyboard Shortcuts
+
+| Key | Action |
+| :--- | :--- |
+| `Space` | Play / Pause current track |
+| `→` | Seek forward 5 seconds |
+| `←` | Seek backward 5 seconds |
+| `Shift + →` | Skip to Next track |
+| `Shift + ←` | Skip to Previous track |
+| `M` | Toggle Mute / Unmute |
+| `S` | Toggle Shuffle mode |
+
+---
+
+## 10. Author & License
+
+- **Author:** Anish Karak ([@anishkarak4-ux](https://github.com/anishkarak4-ux))
+- **License:** MIT License. See [LICENSE](LICENSE) for details.
