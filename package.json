@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server/server.js",
     "dev": "node --watch server/server.js",
-    "test": "node tests/api.test.js"
+    "test": "node --test tests/api.test.js tests/audio-engine.test.js"
   },
   "keywords": [
     "music-player",
