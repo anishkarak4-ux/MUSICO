@@ -917,7 +917,14 @@ body {
     justify-content: flex-end;
 }
 
-/* Audio Wave Visualizer Bars */
+/* Live spectrum drawn from the Web Audio analyser */
+.spectrum-canvas {
+    display: none;
+    width: 120px;
+    height: 28px;
+}
+
+/* Animated bars for tracks that can't be analysed */
 .equalizer-visualizer {
     display: flex;
     align-items: flex-end;

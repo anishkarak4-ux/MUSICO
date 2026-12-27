@@ -36,7 +36,7 @@
 flowchart TD
     subgraph CLIENT ["Client Tier (Browser / PWA)"]
         UI["Modern Glassmorphic SPA (HTML5/CSS3)"]
-        Audio["HTML5 Audio Engine (Playback & Seeking)"]
+        Audio["Web Audio Engine (Source → Gain → Analyser → Output)"]
         Queue["Dynamic Up-Next Playback Queue"]
         State["Client State & LocalStorage Cache"]
     end
@@ -72,7 +72,7 @@ flowchart TD
 - ⚡ **Real-Time Debounced Search:** Sub-300ms live query resolution searching artists, track titles, and album collections.
 - 📋 **Persistent Playlists & Favorites:** Create, customize, and delete playlists with persistent server-side storage and local storage synchronization.
 - 📑 **Dynamic "Up Next" Queue Drawer:** Slide-in drawer supporting queue inspection, track skipping, and instant track removal.
-- 🎚️ **Equalizer & Audio Controls:** Real-time animated audio visualizer synced with HTML5 playback, seekable progress rail, volume memory, repeat (one/all), and shuffle modes.
+- 🎚️ **Live Spectrum & Audio Controls:** A Web Audio analyser draws the spectrum of the playing track, and a gain node controls volume with short ramps to avoid clicks. Tracks from hosts that don't allow cross-origin analysis still play, with a simple animation instead. Includes seeking, repeat (one/all) and shuffle.
 - ⌨️ **Keyboard Shortcuts:** Power-user keyboard controls for play/pause, navigation, seek, and muting.
 - 🛡️ **Defensive Security & Rate Limiting:** In-memory sliding window rate limiting (120 req/min) and centralized HTTP error handling.
 - 🐳 **Docker-Ready:** Zero-config containerization with multi-stage Alpine Dockerfile and Docker Compose.
@@ -117,7 +117,8 @@ MUSICO/
 ├── client/                     # (Served directly from root)
 │   ├── index.html              # Modern semantic SPA layout
 │   ├── style.css               # Glassmorphic dark design system
-│   └── script.js               # HTML5 Audio engine & state manager
+│   ├── audio-engine.js         # Web Audio graph, event bus & spectrum canvas
+│   └── script.js               # Player state & user interface
 ├── server/
 │   ├── controllers/
 │   │   ├── musicController.js  # Multi-provider audio search logic
@@ -135,7 +136,8 @@ MUSICO/
 │   │   └── spotifyService.js   # Spotify OAuth 2.0 client
 │   └── server.js               # Main Express application entrypoint
 ├── tests/
-│   └── api.test.js             # Automated API test suite
+│   ├── api.test.js             # API tests
+│   └── audio-engine.test.js    # Web Audio engine tests
 ├── .env.example                # Environment variables template
 ├── Dockerfile                  # Production container definition
 ├── docker-compose.yml          # Container orchestration

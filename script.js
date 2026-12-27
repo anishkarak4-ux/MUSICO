@@ -64,8 +64,8 @@ class MusicoApp {
         this.favorites = new Set(JSON.parse(localStorage.getItem('musico_favs') || '[]'));
         this.activeView = 'discover';
 
-        // Audio Element
-        this.audio = document.getElementById('audio-engine');
+        // Player and UI communicate through this bus
+        this.bus = new EventBus();
 
         // DOM Elements
         this.dom = {
@@ -90,6 +90,7 @@ class MusicoApp {
             volumeSlider: document.getElementById('volume-slider'),
             muteBtn: document.getElementById('btn-mute'),
             visualizer: document.getElementById('visualizer-bars'),
+            spectrumCanvas: document.getElementById('spectrum-canvas'),
             queueDrawer: document.getElementById('queue-drawer'),
             queueList: document.getElementById('queue-list'),
             queueCount: document.getElementById('queue-count'),
@@ -110,12 +111,22 @@ class MusicoApp {
             heroShuffleBtn: document.getElementById('btn-hero-shuffle')
         };
 
+        this.subscribeToBus();
+        this.audio = new AudioEngine({
+            analysed: document.getElementById('audio-engine'),
+            plain: document.getElementById('audio-plain'),
+            bus: this.bus,
+            AudioContextClass: window.AudioContext || window.webkitAudioContext,
+            pageOrigin: window.location.origin
+        });
+        this.audio.setVolume(this.dom.volumeSlider.value);
+        this.spectrum = new SpectrumCanvas(this.dom.spectrumCanvas, this.audio);
+
         this.init();
     }
 
     async init() {
         this.bindEvents();
-        this.setupAudioListeners();
         this.checkBackendHealth();
         await this.loadPlaylists();
         await this.loadTrending();
@@ -150,8 +161,7 @@ class MusicoApp {
 
         // Volume Controls
         this.dom.volumeSlider.addEventListener('input', (e) => {
-            this.audio.volume = e.target.value;
-            this.updateMuteIcon();
+            this.audio.setVolume(e.target.value);
         });
         this.dom.muteBtn.addEventListener('click', () => this.toggleMute());
 
@@ -234,31 +244,54 @@ class MusicoApp {
                 case 'KeyS':
                     this.toggleShuffle();
                     break;
+                case 'KeyR':
+                    this.toggleRepeat();
+                    break;
             }
         });
     }
 
     // ==========================================
-    // HTML5 Audio Engine Listeners
+    // Bus Subscriptions
     // ==========================================
-    setupAudioListeners() {
-        this.audio.addEventListener('timeupdate', () => this.updateProgress());
-        this.audio.addEventListener('ended', () => this.handleTrackEnded());
-        this.audio.addEventListener('play', () => {
-            this.isPlaying = true;
-            this.dom.playPauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
-            this.dom.visualizer.classList.add('playing');
+    subscribeToBus() {
+        this.bus.on('audio:timeupdate', () => this.updateProgress());
+        this.bus.on('audio:ended', () => this.handleTrackEnded());
+        this.bus.on('audio:play', () => this.setPlaying(true));
+        this.bus.on('audio:pause', () => this.setPlaying(false));
+        this.bus.on('audio:mode', ({ analysed }) => {
+            this.dom.visualizer.style.display = analysed ? 'none' : '';
+            this.dom.spectrumCanvas.style.display = analysed ? 'block' : 'none';
         });
-        this.audio.addEventListener('pause', () => {
-            this.isPlaying = false;
-            this.dom.playPauseBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
-            this.dom.visualizer.classList.remove('playing');
-        });
-        this.audio.addEventListener('error', (e) => {
-            console.warn('Audio playback error, advancing to next available track:', e);
+        this.bus.on('audio:error', () => {
             this.showToast('Audio stream unavailable, playing next...');
             setTimeout(() => this.playNext(), 1000);
         });
+        this.bus.on('volume:change', ({ volume, muted }) => this.updateMuteIcon(volume, muted));
+        this.bus.on('track:change', (track) => {
+            this.updatePlayerBar(track);
+            this.updateProgress();
+        });
+        this.bus.on('queue:change', () => this.updateQueueDrawerUI());
+    }
+
+    setPlaying(playing) {
+        this.isPlaying = playing;
+        this.dom.playPauseBtn.innerHTML = `<i class="fa-solid ${playing ? 'fa-pause' : 'fa-play'}"></i>`;
+        this.dom.visualizer.classList.toggle('playing', playing);
+        if (playing && this.audio.isAnalysed) this.spectrum.start();
+        else this.spectrum.stop();
+    }
+
+    /** Load a queue entry into the audio engine and announce it. */
+    startTrack(index) {
+        this.currentTrackIndex = index;
+        const track = this.queue[index];
+        this.audio.load(track.audioUrl);
+        this.audio.play().catch(e => console.warn('Playback did not start:', e.message));
+        this.bus.emit('track:change', track);
+        this.bus.emit('queue:change');
+        return track;
     }
 
     // ==========================================
@@ -352,14 +385,7 @@ class MusicoApp {
         if (!list || list.length === 0 || index < 0 || index >= list.length) return;
 
         this.queue = [...list];
-        this.currentTrackIndex = index;
-        const track = this.queue[this.currentTrackIndex];
-
-        this.audio.src = track.audioUrl;
-        this.audio.play().catch(e => console.warn('Autoplay prevented:', e));
-
-        this.updatePlayerBar(track);
-        this.updateQueueDrawerUI();
+        const track = this.startTrack(index);
         this.showToast(`Now Playing: ${track.title}`);
 
         // Record play history
@@ -371,7 +397,7 @@ class MusicoApp {
     }
 
     togglePlayPause() {
-        if (!this.audio.src) {
+        if (!this.audio.hasSource) {
             if (this.tracks.length > 0) this.playTrack(0);
             return;
         }
@@ -386,17 +412,9 @@ class MusicoApp {
     playNext() {
         if (this.queue.length === 0) return;
 
-        if (this.isShuffle) {
-            this.currentTrackIndex = Math.floor(Math.random() * this.queue.length);
-        } else {
-            this.currentTrackIndex = (this.currentTrackIndex + 1) % this.queue.length;
-        }
-
-        const track = this.queue[this.currentTrackIndex];
-        this.audio.src = track.audioUrl;
-        this.audio.play();
-        this.updatePlayerBar(track);
-        this.updateQueueDrawerUI();
+        this.startTrack(this.isShuffle
+            ? Math.floor(Math.random() * this.queue.length)
+            : (this.currentTrackIndex + 1) % this.queue.length);
     }
 
     playPrevious() {
@@ -407,12 +425,7 @@ class MusicoApp {
             return;
         }
 
-        this.currentTrackIndex = (this.currentTrackIndex - 1 + this.queue.length) % this.queue.length;
-        const track = this.queue[this.currentTrackIndex];
-        this.audio.src = track.audioUrl;
-        this.audio.play();
-        this.updatePlayerBar(track);
-        this.updateQueueDrawerUI();
+        this.startTrack((this.currentTrackIndex - 1 + this.queue.length) % this.queue.length);
     }
 
     handleTrackEnded() {
@@ -422,9 +435,7 @@ class MusicoApp {
         } else if (this.repeatMode === 'all' || this.currentTrackIndex < this.queue.length - 1) {
             this.playNext();
         } else {
-            this.isPlaying = false;
-            this.dom.playPauseBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
-            this.dom.visualizer.classList.remove('playing');
+            this.setPlaying(false);
         }
     }
 
@@ -443,14 +454,13 @@ class MusicoApp {
     }
 
     toggleMute() {
-        this.audio.muted = !this.audio.muted;
-        this.updateMuteIcon();
+        this.audio.toggleMute();
     }
 
-    updateMuteIcon() {
-        if (this.audio.muted || this.audio.volume === 0) {
+    updateMuteIcon(volume, muted) {
+        if (muted || volume === 0) {
             this.dom.muteBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
-        } else if (this.audio.volume < 0.5) {
+        } else if (volume < 0.5) {
             this.dom.muteBtn.innerHTML = '<i class="fa-solid fa-volume-low"></i>';
         } else {
             this.dom.muteBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
@@ -742,7 +752,7 @@ class MusicoApp {
                 if (this.currentTrackIndex >= idx && this.currentTrackIndex > 0) {
                     this.currentTrackIndex--;
                 }
-                this.updateQueueDrawerUI();
+                this.bus.emit('queue:change');
             });
         });
     }
@@ -750,10 +760,10 @@ class MusicoApp {
     clearQueue() {
         this.queue = [];
         this.currentTrackIndex = -1;
-        this.audio.pause();
-        this.audio.src = '';
+        this.audio.clear();
+        this.setPlaying(false);
         this.updateProgress();
-        this.updateQueueDrawerUI();
+        this.bus.emit('queue:change');
         this.showToast('Queue cleared');
     }
 

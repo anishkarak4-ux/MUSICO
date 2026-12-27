@@ -201,6 +201,8 @@
                 <span class="bar"></span>
                 <span class="bar"></span>
             </div>
+            <!-- Live spectrum from the Web Audio analyser -->
+            <canvas id="spectrum-canvas" class="spectrum-canvas" width="120" height="28" aria-hidden="true"></canvas>
 
             <!-- Volume Control -->
             <div class="volume-control">
@@ -212,8 +214,9 @@
         </div>
     </footer>
 
-    <!-- Hidden HTML5 Audio Element -->
+    <!-- Hidden audio elements: one runs through Web Audio, one is the fallback -->
     <audio id="audio-engine" preload="auto"></audio>
+    <audio id="audio-plain" preload="auto"></audio>
 
     <!-- Create Playlist Modal -->
     <div id="modal-playlist" class="modal-overlay" style="display: none;">
@@ -245,6 +248,7 @@
         <span id="toast-message">Notification</span>
     </div>
 
+    <script src="audio-engine.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
